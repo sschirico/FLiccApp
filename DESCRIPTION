@@ -29,7 +29,8 @@ Imports:
     shiny,
     shinydashboard,
     stats,
-    utils
+    utils,
+    zip
 Suggests:
     knitr,
     rmarkdown
