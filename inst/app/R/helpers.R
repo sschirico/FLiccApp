@@ -4,33 +4,72 @@
 
 # ---- data -----------------------------------------------------------------
 
-# Example data: splendid alfonsino, shipped with FLicc, as a long table
-example_long <- function() {
-  e <- new.env()
-  data("alfonsino", package = "FLicc", envir = e)
-  df <- as.data.frame(e$lfd_alfonsino)
-  df <- df[, c("len", "year", "qname", "data")]
-  df$qname <- as.character(df$qname)
-  df
+# Species found in a csv file (empty if there is no species column)
+file_species <- function(path) {
+  x <- tryCatch(utils::read.csv(path, stringsAsFactors = FALSE, check.names = FALSE),
+                error = function(e) NULL)
+  if (is.null(x)) return(character(0))
+  j <- match("species", tolower(names(x)))
+  if (is.na(j)) return(character(0))
+  sort(unique(as.character(x[[j]])))
 }
 
-# Read an uploaded csv and return list(ok, df, msg).
-# The file needs: length (lower bin edge, cm), year, gear, count.
-read_upload <- function(path) {
+# Run a FLicc reader on a file: returns list(ok, value, notes) or list(ok = FALSE, msg).
+# Messages from the reader are kept as notes so the app can show them.
+call_reader <- function(fun, path, species = NULL, ...) {
   notes <- character(0)
-  lfd <- tryCatch(
+  args <- c(list(path), list(...))
+  if (!is.null(species)) args$species <- species
+  out <- tryCatch(
     withCallingHandlers(
-      FLicc::lfd_flicc(path, verbose = FALSE),
+      do.call(fun, args),
       message = function(m) {
         notes <<- c(notes, trimws(conditionMessage(m)))
         invokeRestart("muffleMessage")
       }),
     error = function(e) e)
-  if (inherits(lfd, "error"))
-    return(list(ok = FALSE, msg = conditionMessage(lfd)))
-  df <- as.data.frame(lfd)[, c("len", "year", "qname", "data")]
+  if (inherits(out, "error")) return(list(ok = FALSE, msg = conditionMessage(out)))
+  list(ok = TRUE, value = out, notes = notes)
+}
+
+# Read an uploaded length-frequency file with FLicc::lfd_flicc() and return
+# list(ok, df, notes) or list(ok = FALSE, msg). `species` is needed only when
+# the file holds more than one species.
+read_upload <- function(path, species = NULL) {
+  res <- call_reader(FLicc::lfd_flicc, path, species = species, verbose = FALSE)
+  if (!res$ok) return(res)
+  df <- as.data.frame(res$value)[, c("len", "year", "qname", "data")]
   df$qname <- as.character(df$qname)
-  list(ok = TRUE, df = df, notes = notes)
+  list(ok = TRUE, df = df, notes = res$notes)
+}
+
+# Read a life-history file with FLicc::lhpar_flicc() and return
+# list(ok, values, notes) or list(ok = FALSE, msg). `values` is a named numeric
+# vector in the order linf, k, M, L50, a, b.
+read_lh_upload <- function(path, species = NULL) {
+  res <- call_reader(FLicc::lhpar_flicc, path, species = species)
+  if (!res$ok) return(res)
+  x <- res$value
+  v <- tryCatch({
+    if (inherits(x, "FLPar")) {
+      d <- as.data.frame(x)
+      d <- d[!duplicated(as.character(d$params)), ]
+      stats::setNames(as.numeric(d$data), as.character(d$params))
+    } else if (is.data.frame(x)) {
+      unlist(x[1, , drop = FALSE])
+    } else unlist(x)
+  }, error = function(e) NULL)
+  if (is.null(v) || is.null(names(v)))
+    return(list(ok = FALSE, msg = "The life-history file was read but its values could not be recognised."))
+  want <- c(linf = "linf", k = "k", M = "m", L50 = "l50", a = "a", b = "b")
+  out <- vapply(want, function(w) {
+    j <- match(w, tolower(names(v)))
+    if (is.na(j)) NA_real_ else suppressWarnings(as.numeric(v[[j]]))
+  }, numeric(1))
+  if (anyNA(out))
+    return(list(ok = FALSE, msg = paste0("The life-history file is missing: ",
+                                         paste(names(out)[is.na(out)], collapse = ", "), ".")))
+  list(ok = TRUE, values = out, notes = res$notes)
 }
 
 preview_text <- function(df) {

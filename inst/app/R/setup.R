@@ -3,26 +3,35 @@
 setup_ui <- function() {
   tagList(
     fluidRow(column(4, uiOutput("setup_from")), column(8, uiOutput("setup_edited"))),
+    uiOutput("species_ui"),
     tabsetPanel(
       id = "setup_tabs",
       tabPanel("Data",
         box(width = 12, title = "Length-frequency data",
           fileInput("file", "Upload length-frequency data (.csv) *", accept = ".csv"),
-          checkboxInput("use_example", "Use example data (alfonsino)", value = FALSE),
           textOutput("data_label"),
           uiOutput("data_preview"),
           div(class = "formatbox", tags$strong("Notes about data format"), tags$br(),
               "Your file needs to include bin length (cm), sample year, gear, and fish count (number per bin): ",
               "columns ", tags$code("len"), ", ", tags$code("year"), ", ", tags$code("gear"), ", ", tags$code("count"), ". ",
-              "FLOSS exports and wide tables are also read. See Start here \u203a Workflow for details.",
-              div(style = "margin-top:8px; display:flex; gap:8px; flex-wrap:wrap;",
-                  downloadButton("dl_template", "Blank template", class = "btn-sm"),
-                  downloadButton("dl_example", "Example file (alfonsino)", class = "btn-sm")))
+              "FLOSS exports and wide tables are also read. A file with several species needs a ",
+              tags$code("species"), " column: the app then asks which species to use. ",
+              "See Start here \u203a Workflow for details. ",
+              "A blank template and example files are on Start here \u203a Links.")
         )
       ),
       tabPanel("Life history",
+        box(width = 12, title = "Load life-history values from a file (optional)",
+          fileInput("lh_file", "Upload life-history file (.csv)", accept = ".csv"),
+          textOutput("lh_label"),
+          div(class = "formatbox", tags$strong("Notes about the life-history file"), tags$br(),
+              "The file holds linf, k, M, L50, a and b, as written by FLOSS (lhpar.csv for one species, or lhpars.csv for several). A file with several species needs a ",
+              tags$code("species"), " column: the app then asks which species to use. ",
+              "The values fill the boxes below, and any of them can still be changed by hand. ",
+              "A blank template and example files are on Start here \u203a Links.")
+        ),
         box(width = 12, title = "Biological parameters",
-          p(class = "note", "Fields marked * are required. Ticking Use example data on the Data tab fills in the alfonsino values."),
+          p(class = "note", "Fields marked * are required. Load them from a file above, or type them in."),
           fluidRow(
             column(2, numericInput("lh_linf", "Linf (cm) *", value = NA)),
             column(2, numericInput("lh_k", "k (per year) *", value = NA)),
@@ -102,9 +111,7 @@ setup_server <- function(input, output, session, rv, r) {
   output$gear_rows <- renderUI({
     g <- r$gears()
     validate(need(length(g) > 0, "Load data first (Data tab)."))
-    ex <- identical(rv$source, "example")
-    # example data: trawl 95%, gillnet 5%. Own data: blank.
-    defs <- if (ex) ifelse(g == "Trawl", 95, ifelse(g == "Gillnet", 5, NA_real_)) else rep(NA_real_, length(g))
+    defs <- rep(NA_real_, length(g))  # catch shares start blank
     lapply(seq_along(g), function(i) {
       fluidRow(
         column(6, selectInput(paste0("sel_", i), paste0(g[i], " *  selectivity shape"),

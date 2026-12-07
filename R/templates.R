@@ -1,13 +1,18 @@
-#' Copy the length-frequency template and example file
+#' Copy the blank templates and example files
 #'
-#' Writes the csv files that the app reads to a folder. The same files can be
+#' Writes the csv templates and example files that the app reads to a folder. The same files can be
 #' downloaded in the app's Setup step.
 #'
 #' * `FLicc_lfd_template.csv`: blank template, one row per length bin, year
 #'   and gear, with the columns `len` (lower edge of the length bin, cm),
 #'   `year`, `gear` and `count` (number of fish measured).
-#' * `FLicc_lfd_example_alfonsino.csv`: splendid alfonsino, from the
-#'   `alfonsino` dataset in FLicc (the app's example data).
+#' * `FLicc_lhpar_template.csv`: blank life-history template in the layout of the
+#'   FLOSS `lhpar.csv` (`linf`, `k`, `t0`, `M`, `L50`, `L95`, `a`, `b`).
+#' * `FLOSS_example_lfd.csv` and `FLOSS_example_lhpar.csv`: one-species
+#'   example files written by FLOSS (Lutjanus bohar).
+#' * `FLOSS_example_lfd_multispecies.csv` and
+#'   `FLOSS_example_lhpars_multispecies.csv`: FLOSS files with four species,
+#'   which show the app's species choice.
 #'
 #' The app's reader, `FLicc::lfd_flicc()`, also accepts other layouts (for
 #' example, FLOSS exports, wide tables and `.rds` files holding `FLQuants`).
