@@ -30,6 +30,7 @@ Steps marked * in the left panel are required; all others are optional.
 | 6 Test assumptions (advanced) | growth model, observation model and L∞ |
 | 7 Management * | F relative to the SPR target, yield and biomass |
 | 8 Indicators | length-based indicators alongside the model |
+| Download results | one zip file with the settings, model results, management results and indicators of a chosen run |
 
 ## Assumptions
 FLicc makes specific assumptions about the data, the stock and the fisheries targeting the stock. It is important to be aware of these assumptions and, thus, the limitations of the results.
@@ -44,15 +45,15 @@ FLicc makes specific assumptions about the data, the stock and the fisheries tar
 
 ## Workflow
 1. Click **1 Setup** in the left panel.
-2. On the **Data** tab, upload a length-frequency file (one row per length bin, year and gear). Loading new data resets the app and clears saved runs. The reader also takes FLOSS exports, wide tables and `.rds` files holding `FLQuants`, and says what it converted. If the file holds more than one species, the app asks which species to use and loads only its data.
-3. On the **Life history** tab, either load a life-history file (for example one written by FLOSS) or enter L∞, k, M, L50 and the length–weight parameters by hand, and choose a natural mortality model. Values loaded from a file can still be changed by hand. The boxes start blank, so no values are assumed for a species.
+2. On the **Data** tab, upload a length-frequency file (one row per length bin, year and gear) or tick **Use example data**, which also fills in the alfonsino life-history values and catch shares. Loading new data resets the app and clears saved runs. The reader also takes FLOSS exports, wide tables and `.rds` files holding `FLQuants`, and says what it converted. If the file holds more than one species, the app asks which species to use and loads only its data.
+3. On the **Life history** tab, either load a life-history file (for example one written by FLOSS) or enter L∞, k, M, L50 and the length–weight parameters by hand, and choose a natural mortality model. Values loaded from a file can still be changed by hand. The boxes start blank unless the example data are ticked, so no values are assumed for a species.
 4. On the **Fishery** tab, set the selectivity shape and the share of catch for each gear, in the order of the data file. Optionally review the **Model options** tab.
 5. Optionally use **2 Explore data** to check sample sizes, set effective sample sizes, find the largest fish, or trim lengths.
 6. Name the run in the left panel and press **Run model**.
 7. Check the fit under **3 Model results**: convergence, fitted compared with observed length compositions, and residuals. A well-fitting model can still be wrong if the data or assumptions are.
 8. Optionally change one setting at a time and run again, then use **4 Compare models** to see how far the answer moves. Up to six runs are kept. **5 Selectivity** and **6 Test assumptions** refit the model under other assumptions; the Combine runs and Combine gears tabs show the spread across runs or the effect of merging gears.
 9. Read **7 Management** and **8 Indicators** alongside other evidence, never alone.
-10. Download tables (**Download CSV**) and plots (**Download PNG**) with the buttons beside each result.
+10. Download tables (**Download CSV**) and plots (**Download PNG**) with the buttons beside each result. To keep everything for one model, open **Download results**, choose the run, and download the zip file.
 11. **Start over** removes the loaded data and resets the settings to their defaults.
 
 Error messages may show in place of figures where an error has occurred.
@@ -67,7 +68,7 @@ Upload one csv file in long format: one row per length bin, year and gear.
 | gear | a name for each gear (`qname`, `fleet` or `source` also work) |
 | count | number of fish measured in the bin (`n`, `data` or `freq` also work) |
 
-Other columns (for example `season` or `area`) are summed over, with a message. A file with several species needs a `species` column: the app then asks which species to use. `fliccapp_templates()` copies the blank templates, and the FLOSS example files when they are included, to a folder. They can also be downloaded from Start here › Links.
+Other columns (for example `season` or `area`) are summed over, with a message. A file with several species needs a `species` column: the app then asks which species to use. `fliccapp_templates()` copies the blank templates, and the FLOSS example files when they are included, to a folder.
 
 ## References
 - Froese, R., Winker, H., Coro, G., Demirel, N., Tsikliras, A. C., Dimarchopoulou, D., Scarcella, G., Probst, W. N., Dureuil, M., Pauly, D. (2018). A new approach for estimating stock status from length frequency data. *ICES Journal of Marine Science* 75: 2004–2015.

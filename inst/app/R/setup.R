@@ -8,16 +8,17 @@ setup_ui <- function() {
       id = "setup_tabs",
       tabPanel("Data",
         box(width = 12, title = "Length-frequency data",
+          checkboxInput("use_example", "Use example data (alfonsino)", value = FALSE),
           fileInput("file", "Upload length-frequency data (.csv) *", accept = ".csv"),
           textOutput("data_label"),
           uiOutput("data_preview"),
+          uiOutput("unit_warning"),
           div(class = "formatbox", tags$strong("Notes about data format"), tags$br(),
               "Your file needs to include bin length (cm), sample year, gear, and fish count (number per bin): ",
               "columns ", tags$code("len"), ", ", tags$code("year"), ", ", tags$code("gear"), ", ", tags$code("count"), ". ",
               "FLOSS exports and wide tables are also read. A file with several species needs a ",
               tags$code("species"), " column: the app then asks which species to use. ",
-              "See Start here \u203a Workflow for details. ",
-              "A blank template and example files are on Start here \u203a Links.")
+              "See Start here \u203a Workflow for details.")
         )
       ),
       tabPanel("Life history",
@@ -27,18 +28,17 @@ setup_ui <- function() {
           div(class = "formatbox", tags$strong("Notes about the life-history file"), tags$br(),
               "The file holds linf, k, M, L50, a and b, as written by FLOSS (lhpar.csv for one species, or lhpars.csv for several). A file with several species needs a ",
               tags$code("species"), " column: the app then asks which species to use. ",
-              "The values fill the boxes below, and any of them can still be changed by hand. ",
-              "A blank template and example files are on Start here \u203a Links.")
+              "The values fill the boxes below, and any of them can still be changed by hand.")
         ),
         box(width = 12, title = "Biological parameters",
-          p(class = "note", "Fields marked * are required. Load them from a file above, or type them in."),
+          p(class = "note", "Fields marked * are required. Load them from a file above, type them in, or tick Use example data (alfonsino) on the Data tab to fill in the alfonsino values."),
           fluidRow(
-            column(2, numericInput("lh_linf", "Linf (cm) *", value = NA)),
-            column(2, numericInput("lh_k", "k (per year) *", value = NA)),
-            column(2, numericInput("lh_M", "M (per year) *", value = NA)),
-            column(2, numericInput("lh_L50", "L50 (cm) *", value = NA)),
-            column(2, numericInput("lh_a", "a (weight-length) *", value = NA)),
-            column(2, numericInput("lh_b", "b (weight-length) *", value = NA))
+            column(2, numericInput("lh_linf", "Linf (cm) *", value = NA, min = 0)),
+            column(2, numericInput("lh_k", "k (per year) *", value = NA, min = 0)),
+            column(2, numericInput("lh_M", "M (per year) *", value = NA, min = 0)),
+            column(2, numericInput("lh_L50", "L50 (cm) *", value = NA, min = 0)),
+            column(2, numericInput("lh_a", "a (weight-length) *", value = NA, min = 0)),
+            column(2, numericInput("lh_b", "b (weight-length) *", value = NA, min = 0))
           ),
           uiOutput("lh_warn")
         ),
@@ -111,7 +111,9 @@ setup_server <- function(input, output, session, rv, r) {
   output$gear_rows <- renderUI({
     g <- r$gears()
     validate(need(length(g) > 0, "Load data first (Data tab)."))
-    defs <- rep(NA_real_, length(g))  # catch shares start blank
+    ex <- identical(rv$source, "example")
+    # example data: trawl 95%, gillnet 5%. Other data: blank.
+    defs <- if (ex) ifelse(g == "Trawl", 95, ifelse(g == "Gillnet", 5, NA_real_)) else rep(NA_real_, length(g))
     lapply(seq_along(g), function(i) {
       fluidRow(
         column(6, selectInput(paste0("sel_", i), paste0(g[i], " *  selectivity shape"),

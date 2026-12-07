@@ -52,7 +52,15 @@ results_ui <- function() {
 results_server <- function(input, output, session, rv, r) {
 
   output$res_empty <- renderUI({
-    step_empty(rv)
+    e <- step_empty(rv)
+    if (!is.null(e)) return(e)
+    tier <- tryCatch({
+      cv <- flicc_convergence(r$fit())
+      tolower(as.character(cv$value[cv$check == "Overall"])[1])
+    }, error = function(e) NA_character_)
+    if (identical(tier, "fail"))
+      div(class = "warnbox", tags$strong("This model did not converge. "),
+          "Some figures cannot be drawn, and the results should not be used. Open Check the fit for the checks that failed and what to try.")
   })
 
   output$res_years_ui <- renderUI({

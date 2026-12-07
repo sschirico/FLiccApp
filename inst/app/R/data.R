@@ -1,14 +1,23 @@
-# Loading data: uploaded length-frequency and life-history files, species choice,
-# and "Start over". The app holds no built-in data: example files are copied from
-# the templates folder (see fliccapp_templates()).
+# Loading data: the alfonsino example, uploaded length-frequency and life-history files,
+# species choice, and "Start over". Ticking "Use example data" fills in the alfonsino
+# life-history values and catch shares; files exported from FLOSS are read as before.
 
 data_server <- function(input, output, session, rv, r) {
 
+  lh_example <- c(55.7, 0.08, 0.162, 31.1859, 4.721956e-06, 3.146168)
   lh_ids <- c("lh_linf", "lh_k", "lh_M", "lh_L50", "lh_a", "lh_b")
 
-  # Put the data-dependent settings back to their starting values.
-  # Life-history values are kept: they come from their own file or are typed in.
-  reset_settings <- function() {
+  # Put the data-dependent settings back to their starting values. With `example`, the
+  # alfonsino life-history values are filled in. Otherwise life-history values are kept
+  # (they come from their own file or are typed in), unless `clear_lh` blanks them.
+  reset_settings <- function(example = FALSE, clear_lh = FALSE) {
+    if (example) {
+      for (i in 1:6) updateNumericInput(session, lh_ids[i], value = lh_example[i])
+      updateNumericInput(session, "linf_test", value = lh_example[1])
+    } else if (clear_lh) {
+      for (i in 1:6) updateNumericInput(session, lh_ids[i], value = NA_real_)
+      updateNumericInput(session, "linf_test", value = NA_real_)
+    }
     updateRadioButtons(session, "mm", selected = "constant")
     updateSelectInput(session, "obs", selected = "dm")
     updateSelectInput(session, "dm_theta", selected = "saturating")
@@ -33,6 +42,23 @@ data_server <- function(input, output, session, rv, r) {
     updateNumericInput(session, "Lmin", value = NA)
     updateNumericInput(session, "Lmax", value = NA)
   }
+
+  # The example tick box: ticking loads the alfonsino data, life-history values and catch
+  # shares; unticking only matters if the example is in use
+  observeEvent(input$use_example, {
+    if (isTRUE(input$use_example)) {
+      rv$long <- example_long()
+      rv$source <- "example"
+      rv$file_name <- ""
+      rv$lfd_path <- NULL; rv$lfd_name <- NULL; rv$sp_lfd <- NULL
+      rv$lh_path <- NULL; rv$lh_name <- NULL; rv$sp_lh <- NULL; rv$lh_loaded <- NULL
+      reset_settings(example = TRUE)
+    } else if (identical(rv$source, "example")) {
+      rv$long <- NULL
+      rv$source <- "none"
+      reset_settings(clear_lh = TRUE)
+    }
+  }, ignoreInit = TRUE)
 
   # Species chosen in the selector (NULL until one is chosen)
   chosen_species <- function() {
@@ -61,12 +87,14 @@ data_server <- function(input, output, session, rv, r) {
       showNotification(res$msg, type = "error", duration = 12)
       return(invisible())
     }
+    was_example <- identical(rv$source, "example")
     rv$long <- res$df
     if (notify && length(res$notes))
       showNotification(paste(res$notes, collapse = "\n"), type = "message", duration = 20)
     rv$source <- "upload"
     rv$file_name <- rv$lfd_name
-    reset_settings()
+    updateCheckboxInput(session, "use_example", value = FALSE)
+    reset_settings(clear_lh = was_example)
   }
 
   # Load the life-history file into the six boxes. They can be edited afterwards.
@@ -137,8 +165,8 @@ data_server <- function(input, output, session, rv, r) {
     rv$lh_name <- NULL
     rv$sp_lh <- NULL
     rv$lh_loaded <- NULL
-    for (id in lh_ids) updateNumericInput(session, id, value = NA)
-    reset_settings()
+    updateCheckboxInput(session, "use_example", value = FALSE)
+    reset_settings(clear_lh = TRUE)
   })
 
   # Templates and example files (also copied by fliccapp_templates())
@@ -146,35 +174,46 @@ data_server <- function(input, output, session, rv, r) {
     f <- c(file.path("templates", name), system.file("app", "templates", name, package = "FLiccApp"))
     f[nzchar(f) & file.exists(f)][1]
   }
+  # Download id = source file in templates/, name offered to the user
   dl_files <- list(
-    dl_template     = "FLicc_lfd_template.csv",
-    dl_lh_template  = "FLicc_lhpar_template.csv",
-    dl_example      = "FLOSS_example_lfd.csv",
-    dl_example_m    = "FLOSS_example_lfd_multispecies.csv",
-    dl_lh_example   = "FLOSS_example_lhpar.csv",
-    dl_lh_example_m = "FLOSS_example_lhpars_multispecies.csv")
+    dl_template    = c("FLicc_lfd_template.csv",   "FLicc_lfd_template.csv"),
+    dl_lh_template = c("FLicc_lhpar_template.csv", "FLicc_lhpar_template.csv"),
+    dl_example     = c("FLOSS_example_lfd.csv",    "Lutjanus_bohar_lfd.csv"),
+    dl_lh_example  = c("FLOSS_example_lhpar.csv",  "Lutjanus_bohar_lhpar.csv"))
   for (id in names(dl_files)) local({
-    i <- id; name <- dl_files[[id]]
-    output[[i]] <- downloadHandler(filename = name, content = function(file) file.copy(template_file(name), file))
+    i <- id; src <- dl_files[[id]][1]; out <- dl_files[[id]][2]
+    output[[i]] <- downloadHandler(filename = out, content = function(file) file.copy(template_file(src), file))
   })
 
   # Example buttons appear only when the example file is in the templates folder
   example_button <- function(id, label) {
-    if (is.na(template_file(dl_files[[id]]))) NULL else downloadButton(id, label, class = "btn-sm")
+    if (is.na(template_file(dl_files[[id]][1]))) NULL else downloadButton(id, label, class = "btn-sm")
   }
-  output$dl_example_ui <- renderUI(tagList(
-    example_button("dl_example", "Example: one species (FLOSS)"),
-    example_button("dl_example_m", "Example: four species (FLOSS)")))
-  output$dl_lh_example_ui <- renderUI(tagList(
-    example_button("dl_lh_example", "Example: one species (FLOSS)"),
-    example_button("dl_lh_example_m", "Example: four species (FLOSS)")))
+  output$dl_example_ui    <- renderUI(example_button("dl_example", "Lutjanus_bohar_lfd"))
+  output$dl_lh_example_ui <- renderUI(example_button("dl_lh_example", "Lutjanus_bohar_lhpar"))
 
   output$data_label <- renderText({
-    paste("Using:", switch(rv$source, upload = rv$file_name, "no data"))
+    paste("Using:", switch(rv$source, upload = rv$file_name, example = "alfonsino example data", "no data"))
   })
 
   output$lh_label <- renderText({
     if (is.null(rv$lh_loaded)) "" else paste("Life-history values loaded from:", rv$lh_loaded)
+  })
+
+  # Lengths far beyond Linf usually mean the file is in millimetres under a header the reader
+  # does not recognise (len_mm is converted automatically)
+  output$unit_warning <- renderUI({
+    req(rv$long)
+    linf <- input$lh_linf
+    req(!is.null(linf), is.finite(linf), linf > 0)
+    len <- suppressWarnings(as.numeric(as.character(rv$long$len[rv$long$data > 0])))
+    mx <- suppressWarnings(max(len, na.rm = TRUE))
+    req(is.finite(mx))
+    if (mx > 3 * linf)
+      div(class = "warnbox", tags$strong("Check the length units. "),
+          paste0("The largest length in the data is ", mx, " cm, more than three times Linf (", linf,
+                 " cm). If the lengths are in millimetres, name the column len_mm so the app converts them, ",
+                 "or divide them by 10 before uploading."))
   })
 
   output$data_preview <- renderUI({

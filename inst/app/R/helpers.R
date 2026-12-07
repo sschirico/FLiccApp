@@ -4,6 +4,16 @@
 
 # ---- data -----------------------------------------------------------------
 
+# Example data: splendid alfonsino, shipped with FLicc, as a long table
+example_long <- function() {
+  e <- new.env()
+  data("alfonsino", package = "FLicc", envir = e)
+  df <- as.data.frame(e$lfd_alfonsino)
+  df <- df[, c("len", "year", "qname", "data")]
+  df$qname <- as.character(df$qname)
+  df
+}
+
 # Species found in a csv file (empty if there is no species column)
 file_species <- function(path) {
   x <- tryCatch(utils::read.csv(path, stringsAsFactors = FALSE, check.names = FALSE),
@@ -197,12 +207,12 @@ make_reactives <- function(input, rv) {
   # Can the model be run? (and what is missing)
   r$ready <- reactive({
     miss <- character(0)
-    if (is.null(rv$long)) miss <- c(miss, "load data")
+    if (is.null(rv$long)) miss <- c(miss, "load data (Setup > Data)")
     lh <- r$lh()
-    if (anyNA(lh) || any(lh <= 0)) miss <- c(miss, "enter the life-history values")
+    if (anyNA(lh) || any(lh <= 0)) miss <- c(miss, "enter the life-history values (Setup > Life history)")
     sh <- r$shares()
     if (length(sh) == 0 || anyNA(sh) || abs(sum(sh) - 100) > 0.05)
-      miss <- c(miss, "make the catch shares total 100%")
+      miss <- c(miss, "enter catch shares that total 100% (Setup > Fishery)")
     list(ok = length(miss) == 0, missing = miss)
   })
 
@@ -386,6 +396,27 @@ plot_dl <- function(id, height = 340) {
         downloadButton(paste0("dlp_", id), "Download PNG", class = "btn-sm")))
 }
 
+# Show a short message in place of a red error when a plot cannot be drawn. Messages that
+# the app raises on purpose (validate, req) pass through unchanged. Plots are drawn once on
+# a null device first, because plot errors often appear only when the plot is printed.
+plot_guard <- function(expr) {
+  tryCatch({
+    v <- withVisible(expr)
+    if (inherits(v$value, c("gg", "ggplot", "patchwork"))) {
+      grDevices::pdf(NULL)
+      on.exit(grDevices::dev.off(), add = TRUE)
+      print(v$value)
+    }
+    if (v$visible) v$value else invisible(v$value)
+  }, error = function(e) {
+    if (inherits(e, "shiny.silent.error")) stop(e)
+    shiny::validate(shiny::need(FALSE, paste0(
+      "This plot cannot be drawn: ", sub("[.]?$", ".", conditionMessage(e)),
+      " If the model did not converge (3 Model results, Check the fit), or the data look wrong ",
+      "(for example lengths in millimetres, see Explore data, Largest fish), correct that first.")))
+  })
+}
+
 rplot <- function(id, expr, ..., dl_height = NULL) {
   q <- substitute(expr)
   env <- parent.frame()
@@ -412,7 +443,7 @@ rplot <- function(id, expr, ..., dl_height = NULL) {
         graphics::text(0.5, 0.5, "No plot available. Run the step first.")
       }
     })
-  session$output[[id]] <- shiny::renderPlot(q, ..., env = env, quoted = TRUE)
+  session$output[[id]] <- shiny::renderPlot(bquote(plot_guard(.(q))), ..., env = env, quoted = TRUE)
   invisible(NULL)
 }
 

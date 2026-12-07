@@ -37,6 +37,7 @@ server <- function(input, output, session) {
   indicators_server(input, output, session, rv, r)
   selectivity_server(input, output, session, rv, r)
   test_server(input, output, session, rv, r)
+  export_server(input, output, session, rv, r)
 }
 
 shinyApp(ui, server)

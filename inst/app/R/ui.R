@@ -13,7 +13,8 @@ app_sidebar <- function() {
       menuItem("5  Selectivity (advanced)", tabName = "selectivity"),
       menuItem("6  Test assumptions (advanced)", tabName = "test"),
       menuItem("7  Management *", tabName = "management"),
-      menuItem("8  Indicators", tabName = "indicators")
+      menuItem("8  Indicators", tabName = "indicators"),
+      menuItem("Download results", tabName = "export")
     ),
     conditionalPanel(condition = "input.step != 'guide'",
       div(style = "padding: 4px 16px;",
@@ -83,7 +84,8 @@ app_body <- function() {
       tabItem("selectivity", selectivity_ui()),
       tabItem("test", test_ui()),
       tabItem("management", management_ui()),
-      tabItem("indicators", indicators_ui())
+      tabItem("indicators", indicators_ui()),
+      tabItem("export", export_ui())
     )
   )
 }

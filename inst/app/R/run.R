@@ -172,5 +172,22 @@ run_server <- function(input, output, session, rv, r) {
     rv$loaded_run <- name
     updateTextInput(session, "run_name", value = "")
     updateRadioButtons(session, "save_mode", selected = "new")
+
+    # Say that the run is complete, and take users to the results
+    tier <- tryCatch({
+      cv <- flicc_convergence(fit)
+      tolower(as.character(cv$value[cv$check == "Overall"])[1])
+    }, error = function(e) NA_character_)
+    msg <- if (identical(tier, "ok")) {
+      paste0("Run complete: ", name, ". The model converged. Results are shown in 3 Model results.")
+    } else if (identical(tier, "warning")) {
+      paste0("Run complete: ", name, ". The model nearly converged, so treat the results with care. ",
+             "See Check the fit in 3 Model results.")
+    } else if (identical(tier, "fail")) {
+      paste0("Run complete: ", name, ", but the model did not converge. Some figures cannot be drawn. ",
+             "See Check the fit in 3 Model results for what to try.")
+    } else paste0("Run complete: ", name, ". Results are shown in 3 Model results.")
+    showNotification(msg, type = if (identical(tier, "ok") || is.na(tier)) "message" else "warning", duration = 12)
+    shinydashboard::updateTabItems(session, "step", "results")
   })
 }

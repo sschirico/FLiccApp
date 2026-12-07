@@ -27,7 +27,7 @@ explore_ui <- function() {
     tabPanel("Largest fish",
       box(width = 12, title = "Largest fish compared with Linf",
         p("Try other Linf values here to see how the shares change. This does not change the value used in the model."),
-        numericInput("linf_test", "Linf to test (cm)", value = NA, width = "200px"),
+        numericInput("linf_test", "Linf to test (cm)", value = NA, min = 0, width = "200px"),
         uiOutput("linf_warn"),
         tableOutput("largest_table"),
         dl_btn("dl_largest"),
@@ -36,8 +36,8 @@ explore_ui <- function() {
         p("Set a smallest and a largest length to look at a subset of the data."),
         textOutput("len_range"),
         fluidRow(
-          column(3, numericInput("Lmin", "Remove bins below Lmin (cm)", value = NA)),
-          column(3, numericInput("Lmax", "Remove bins starting at or above Lmax (cm)", value = NA))),
+          column(3, numericInput("Lmin", "Remove bins below Lmin (cm)", value = NA, min = 0)),
+          column(3, numericInput("Lmax", "Remove bins starting at or above Lmax (cm)", value = NA, min = 0))),
         p(class = "note", "Leave a box blank to keep all lengths on that side."),
         uiOutput("trim_info"),
         plot_dl("plot_trim", 360),
@@ -166,9 +166,14 @@ explore_server <- function(input, output, session, rv, r) {
     lmin <- if (is.finite(input$Lmin %||% NA)) input$Lmin else NULL
     lmax <- if (is.finite(input$Lmax %||% NA)) input$Lmax else NULL
     validate(need(!is.null(lmin) || !is.null(lmax), "Enter Lmin, Lmax or both to see the trimmed data."))
+    validate(need((is.null(lmin) || lmin >= 0) && (is.null(lmax) || lmax >= 0), "Lmin and Lmax cannot be negative."))
+    validate(need(is.null(lmin) || is.null(lmax) || lmin < lmax, "Lmin must be smaller than Lmax."))
     lfd_trim(r$lfd(), Lmin = lmin, Lmax = lmax, verbose = FALSE)
   })
-  rplot("plot_trim", plot_lfd(trimmed()))
+  rplot("plot_trim", {
+    tr <- trimmed()
+    plot_lfd(tr)
+  })
   output$trim_info <- renderUI({
     tr <- tryCatch(trimmed(), error = function(e) NULL)
     rm <- if (!is.null(tr)) attr(tr, "removed") else NULL
@@ -181,6 +186,12 @@ explore_server <- function(input, output, session, rv, r) {
     lmax <- if (is.finite(input$Lmax %||% NA)) input$Lmax else NULL
     if (is.null(lmin) && is.null(lmax)) {
       showNotification("Enter Lmin, Lmax or both first.", type = "warning"); return()
+    }
+    if ((!is.null(lmin) && lmin < 0) || (!is.null(lmax) && lmax < 0)) {
+      showNotification("Lmin and Lmax cannot be negative.", type = "warning"); return()
+    }
+    if (!is.null(lmin) && !is.null(lmax) && lmin >= lmax) {
+      showNotification("Lmin must be smaller than Lmax.", type = "warning"); return()
     }
     ok <- tryCatch({ lfd_trim(r$lfd(), Lmin = lmin, Lmax = lmax, verbose = FALSE); TRUE },
                    error = function(e) { showNotification(conditionMessage(e), type = "error"); FALSE })
