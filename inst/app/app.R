@@ -21,7 +21,7 @@ server <- function(input, output, session) {
                        runs = list(), cur = 0,
                        ess_applied = NULL, trim = NULL, miss = NULL, mt_edited = FALSE,
                        tests = list(), extra = NULL, loaded_run = NULL,
-                       ens = NULL, fleet = NULL)
+                       ens = NULL, fleet = NULL, applied = FALSE, reset_n = 0)
 
   # r holds the reactive objects (lfd, life history, snapshot, ...) used by several steps
   r <- make_reactives(input, rv)
