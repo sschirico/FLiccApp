@@ -6,7 +6,7 @@ template:
 
 home:
   links:
-  - text: FLicc user guide
+  - text: FLicc R user guide
     href: https://henning-winker.github.io/FLicc/FLicc_user_guide.html
   - text: FLicc on GitHub
     href: https://github.com/Henning-Winker/FLicc
@@ -26,10 +26,10 @@ navbar:
         href: articles/fliccapp-00-how-it-works.html
       - text: Install and start the app
         href: articles/fliccapp-01-install.html
-      - text: "User guide: the app's alfonsino run in a script"
-        href: articles/fliccapp-02-user-guide.html
+      - text: App user guide
+        href: FLicc_Shiny_App_User_Guide.pdf
       - text: -------
-      - text: FLicc user guide
+      - text: FLicc R user guide
         href: https://henning-winker.github.io/FLicc/FLicc_user_guide.html
       - text: FLicc introductory vignette
         href: https://henning-winker.github.io/FLicc/FLicc_intro_vignette.html

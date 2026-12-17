@@ -1,12 +1,11 @@
-pandoc: 3.1.3
-pkgdown: 2.0.7
+pandoc: '3.10'
+pkgdown: 2.2.1
 pkgdown_sha: ~
 articles:
   fliccapp-00-how-it-works: fliccapp-00-how-it-works.html
   fliccapp-01-install: fliccapp-01-install.html
   fliccapp-02-user-guide: fliccapp-02-user-guide.html
-last_built: 2026-12-04T13:07Z
+last_built: 2026-12-17T10:58Z
 urls:
   reference: https://sschirico.github.io/FLiccApp/reference
   article: https://sschirico.github.io/FLiccApp/articles
-
