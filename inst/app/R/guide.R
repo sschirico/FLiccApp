@@ -8,7 +8,7 @@ links <- list(
   flicc_intro = "https://henning-winker.github.io/FLicc/FLicc_intro_vignette.html",
   app_gh     = "https://github.com/sschirico/FLiccApp",
   app_site   = "https://sschirico.github.io/FLiccApp/",
-  app_ug     = "https://sschirico.github.io/FLiccApp/articles/fliccapp-02-user-guide.html"
+  app_ug     = "https://sschirico.github.io/FLiccApp/FLicc_Shiny_App_User_Guide.pdf"
 )
 
 guide_sections <- function() {
@@ -69,10 +69,10 @@ start_here_ui <- function(s) {
       column(5,
         box(width = 12, title = "Links", status = "primary",
           div(class = "lcards",
-            link_card(links$flicc_ug, "book", "FLicc user guide",
+            link_card(links$flicc_ug, "book", "FLicc R user guide",
                       "The model, its options and diagnostics, from data to advice"),
             link_card(links$app_ug, "laptop-code", "App user guide",
-                      "The app's example run repeated step by step in a script"),
+                      "How to use the FLicc app, background information, step by step"),
             link_card(links$flicc_gh, "github", "FLicc on GitHub",
                       "R package (TMB, FLR): source, issues and installation"),
             link_card(links$app_gh, "github", "FLiccApp on GitHub",
